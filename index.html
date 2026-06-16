@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="en" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Burnout Self-Check</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Fraunces:wght@600;700&amp;display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; padding: 0; }
+    body { font-family: 'DM Sans', sans-serif; }
+
+    .screen {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      opacity: 0;
+      transform: translateX(40px);
+      pointer-events: none;
+      transition: opacity 0.5s cubic-bezier(0.4,0,0.2,1), transform 0.5s cubic-bezier(0.4,0,0.2,1);
+      overflow-y: auto;
+    }
+    .screen.active {
+      opacity: 1;
+      transform: translateX(0);
+      pointer-events: auto;
+    }
+    .screen.exit-left {
+      opacity: 0;
+      transform: translateX(-40px);
+      pointer-events: none;
+    }
+
+    .heading-font { font-family: 'Fraunces', serif; }
+
+    .progress-fill {
+      transition: width 0.6s cubic-bezier(0.4,0,0.2,1);
+    }
+
+    .answer-btn {
+      transition: all 0.25s ease;
+      border: 2px solid transparent;
+    }
+    .answer-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(0,0,0,0.08);
+    }
+    .answer-btn.selected {
+      border-color: var(--primary-action);
+      background: var(--primary-action);
+      color: #fff;
+    }
+
+    .fade-up {
+      animation: fadeUp 0.6s cubic-bezier(0.4,0,0.2,1) forwards;
+      opacity: 0;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .delay-1 { animation-delay: 0.1s; }
+    .delay-2 { animation-delay: 0.2s; }
+    .delay-3 { animation-delay: 0.3s; }
+    .delay-4 { animation-delay: 0.4s; }
+    .delay-5 { animation-delay: 0.5s; }
+    .delay-6 { animation-delay: 0.6s; }
+
+    .pulse-gentle {
+      animation: pulseGentle 3s ease-in-out infinite;
+    }
+    @keyframes pulseGentle {
+      0%, 100% { transform: scale(1); opacity: 0.7; }
+      50% { transform: scale(1.05); opacity: 1; }
+    }
+
+    .result-circle {
+      animation: circleIn 0.8s cubic-bezier(0.4,0,0.2,1) forwards;
+      transform: scale(0);
+    }
+    @keyframes circleIn {
+      from { transform: scale(0); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .tip-card {
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    .tip-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+    }
+
+    :root {
+      --bg-color: #F0F4FA;
+      --surface-color: #FFFFFF;
+      --text-color: #1E293B;
+      --primary-action: #4A7CFF;
+      --secondary-action: #94B3FF;
+    }
+
+    .app-scrollbar::-webkit-scrollbar { width: 4px; }
+    .app-scrollbar::-webkit-scrollbar-track { background: transparent; }
+    .app-scrollbar::-webkit-scrollbar-thumb { background: var(--secondary-action); border-radius: 4px; }
+  </style>
+  <style>body { box-sizing: border-box; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full" style="background: var(--bg-color);">
+  <div id="app" class="h-full w-full flex flex-col overflow-auto app-scrollbar" style="background: var(--bg-color);"><!-- Header -->
+   <div class="sticky top-0 px-8 py-6 flex items-center gap-3" style="background: var(--bg-color); border-bottom: 1px solid var(--secondary-action); border-bottom-opacity: 0.1; z-index: 10;">
+    <div class="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0" style="background: linear-gradient(135deg, #FF6B6B, #FF8787);"><i data-lucide="flame" style="width: 20px; height: 20px; stroke: white; stroke-width: 2.5;"></i>
+    </div>
+    <div>
+     <h1 class="heading-font text-lg font-bold leading-tight" style="color: var(--text-color);">Burnout Light</h1>
+     <p class="text-xs font-medium leading-tight" style="color: var(--text-color); opacity: 0.5;">Self-Check</p>
+    </div>
+   </div>
+   <div class="flex-1 flex items-center justify-center overflow-auto app-scrollbar" style="background: var(--bg-color);">
+    <div class="relative w-full h-full" style="max-width: 420px; margin: 0 auto;"><!-- Welcome Screen -->
+     <div id="screen-welcome" class="screen active" style="background: var(--bg-color);">
+      <div class="flex-1 flex flex-col items-center justify-center px-8 py-12 text-center">
+       <div class="fade-up mb-8">
+        <div class="w-24 h-24 rounded-full flex items-center justify-center mx-auto pulse-gentle" style="background: var(--secondary-action); opacity: 0.3;">
+         <div class="w-16 h-16 rounded-full flex items-center justify-center" style="background: var(--primary-action);">
+          <svg width="32" height="32" viewbox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Z" /> <path d="M8 14s1.5 2 4 2 4-2 4-2" /> <line x1="9" y1="9" x2="9.01" y2="9" /> <line x1="15" y1="9" x2="15.01" y2="9" />
+          </svg>
+         </div>
+        </div>
+       </div>
+       <h1 id="el-welcome-title" class="heading-font text-3xl font-bold mb-3 fade-up delay-1" style="color: var(--text-color);">Burnout Self-Check</h1>
+       <p id="el-welcome-subtitle" class="text-base mb-10 fade-up delay-2" style="color: var(--text-color); opacity: 0.6;">Check your burnout level in a simple way</p><button onclick="goTo('name')" class="fade-up delay-3 w-full max-w-xs py-4 rounded-2xl text-white font-semibold text-base shadow-lg" style="background: var(--primary-action);"> Start </button>
+      </div>
+     </div><!-- Name Screen -->
+     <div id="screen-name" class="screen" style="background: var(--bg-color);">
+      <div class="flex-1 flex flex-col items-center justify-center px-8 py-12">
+       <div class="fade-up mb-2">
+        <div class="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-6" style="background: var(--secondary-action); opacity: 0.25;"><i data-lucide="user" style="color: var(--primary-action); width: 28px; height: 28px;"></i>
+        </div>
+       </div>
+       <h2 class="heading-font text-2xl font-bold mb-8 text-center fade-up delay-1" style="color: var(--text-color);">Enter your name</h2><input id="nameInput" type="text" placeholder="Your name" class="fade-up delay-2 w-full max-w-xs py-4 px-5 rounded-2xl text-base outline-none border-2 mb-8" style="background: var(--surface-color); color: var(--text-color); border-color: transparent;" onfocus="this.style.borderColor='var(--primary-action)'" onblur="this.style.borderColor='transparent'"> <button onclick="submitName()" class="fade-up delay-3 w-full max-w-xs py-4 rounded-2xl text-white font-semibold text-base shadow-lg" style="background: var(--primary-action);"> Continue </button>
+      </div>
+     </div><!-- About Burnout Screen -->
+     <div id="screen-about" class="screen" style="background: var(--bg-color);">
+      <div class="flex-1 flex flex-col px-8 py-12">
+       <div class="flex-1 flex flex-col justify-center">
+        <h2 id="el-about-title" class="heading-font text-2xl font-bold mb-4 fade-up" style="color: var(--text-color);">What is Burnout?</h2>
+        <p id="el-about-desc" class="text-sm leading-relaxed mb-8 fade-up delay-1" style="color: var(--text-color); opacity: 0.65;">Burnout is a state of emotional and physical exhaustion caused by long-term stress.</p>
+        <div class="space-y-4 mb-10">
+         <div class="flex items-center gap-4 p-4 rounded-2xl fade-up delay-2" style="background: var(--surface-color);">
+          <div class="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style="background: var(--secondary-action); opacity: 0.3;"><i data-lucide="battery-low" style="color: var(--primary-action); width: 20px; height: 20px;"></i>
+          </div><span class="text-sm font-medium" style="color: var(--text-color);">Feeling tired</span>
+         </div>
+         <div class="flex items-center gap-4 p-4 rounded-2xl fade-up delay-3" style="background: var(--surface-color);">
+          <div class="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style="background: var(--secondary-action); opacity: 0.3;"><i data-lucide="trending-down" style="color: var(--primary-action); width: 20px; height: 20px;"></i>
+          </div><span class="text-sm font-medium" style="color: var(--text-color);">Lack of motivation</span>
+         </div>
+         <div class="flex items-center gap-4 p-4 rounded-2xl fade-up delay-4" style="background: var(--surface-color);">
+          <div class="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style="background: var(--secondary-action); opacity: 0.3;"><i data-lucide="cloud-lightning" style="color: var(--primary-action); width: 20px; height: 20px;"></i>
+          </div><span class="text-sm font-medium" style="color: var(--text-color);">Feeling stressed</span>
+         </div>
+        </div>
+       </div><button onclick="goTo('q0')" class="fade-up delay-5 w-full py-4 rounded-2xl text-white font-semibold text-base shadow-lg" style="background: var(--primary-action);"> Start the Test </button>
+      </div>
+     </div><!-- Questions Container -->
+     <div id="questions-container"></div><!-- Result Screen -->
+     <div id="screen-result" class="screen" style="background: var(--bg-color);">
+      <div class="flex-1 flex flex-col items-center justify-center px-8 py-12 text-center">
+       <h2 id="el-result-title" class="heading-font text-2xl font-bold mb-8 fade-up" style="color: var(--text-color);">Your Result</h2>
+       <div id="result-circle" class="result-circle w-40 h-40 rounded-full flex flex-col items-center justify-center mb-6 shadow-lg"><span id="result-name" class="text-white text-sm font-medium mb-1" style="opacity:0.85;"></span> <span id="result-level" class="text-white text-2xl font-bold heading-font"></span>
+       </div>
+       <p id="result-explanation" class="text-sm max-w-xs mb-10" style="color: var(--text-color); opacity: 0.6;"></p><button onclick="goTo('tips')" class="fade-up delay-3 w-full max-w-xs py-4 rounded-2xl text-white font-semibold text-base shadow-lg" style="background: var(--primary-action);"> See Tips </button>
+      </div>
+     </div><!-- Tips Screen -->
+     <div id="screen-tips" class="screen" style="background: var(--bg-color);">
+      <div class="flex-1 flex flex-col px-8 py-12">
+       <h2 id="el-tips-title" class="heading-font text-2xl font-bold mb-6 fade-up" style="color: var(--text-color);">Tips for You</h2>
+       <div id="tips-list" class="space-y-4 flex-1"></div><button onclick="resetApp()" class="mt-8 fade-up delay-6 w-full py-4 rounded-2xl font-semibold text-base border-2" style="color: var(--primary-action); border-color: var(--primary-action); background: transparent;"> Start Over </button>
+      </div>
+     </div>
+    </div>
+   </div>
+  </div>
+  <script>
+    const questions = [
+      "Do you feel exhausted most days?",
+      "Do you lack motivation to complete tasks?",
+      "Do you feel overwhelmed by responsibilities?",
+      "Do you feel emotionally disconnected from your work or studies?",
+      "Has your productivity decreased?",
+      "Do you feel stressed even when resting?",
+      "Do you feel like you need a long break?"
+    ];
+
+    const questionIcons = ["zap-off","target","mountain","heart-off","bar-chart-2","wind","palmtree"];
+
+    let userName = "";
+    let answers = new Array(questions.length).fill(null);
+    let currentScreen = "welcome";
+
+    // Build question screens
+    const qContainer = document.getElementById('questions-container');
+    questions.forEach((q, i) => {
+      const div = document.createElement('div');
+      div.id = `screen-q${i}`;
+      div.className = 'screen';
+      div.style.background = 'var(--bg-color)';
+      div.innerHTML = `
+        <div class="flex-1 flex flex-col px-8 py-10">
+          <div class="mb-8">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-semibold" style="color: var(--primary-action);">Question ${i+1} of ${questions.length}</span>
+              <span class="text-xs font-medium" style="color: var(--text-color); opacity:0.4;">${Math.round(((i+1)/questions.length)*100)}%</span>
+            </div>
+            <div class="w-full h-2 rounded-full overflow-hidden" style="background: var(--secondary-action); opacity: 0.2;">
+              <div class="progress-fill h-full rounded-full" style="width: ${((i+1)/questions.length)*100}%; background: var(--primary-action);"></div>
+            </div>
+          </div>
+
+          <div class="flex-1 flex flex-col justify-center">
+            <div class="w-12 h-12 rounded-xl flex items-center justify-center mb-6 fade-up" style="background: var(--secondary-action); opacity: 0.25;">
+              <i data-lucide="${questionIcons[i]}" style="color: var(--primary-action); width: 22px; height: 22px;"></i>
+            </div>
+            <p class="heading-font text-xl font-bold mb-10 leading-snug fade-up delay-1" style="color: var(--text-color);">${q}</p>
+
+            <div class="space-y-3 mb-8">
+              <button onclick="selectAnswer(${i}, 2, this)" class="answer-btn w-full py-4 rounded-2xl font-semibold text-sm fade-up delay-2" data-q="${i}" data-v="2" style="background: var(--surface-color); color: var(--text-color);">
+                Yes
+              </button>
+              <button onclick="selectAnswer(${i}, 1, this)" class="answer-btn w-full py-4 rounded-2xl font-semibold text-sm fade-up delay-3" data-q="${i}" data-v="1" style="background: var(--surface-color); color: var(--text-color);">
+                Sometimes
+              </button>
+              <button onclick="selectAnswer(${i}, 0, this)" class="answer-btn w-full py-4 rounded-2xl font-semibold text-sm fade-up delay-4" data-q="${i}" data-v="0" style="background: var(--surface-color); color: var(--text-color);">
+                No
+              </button>
+            </div>
+          </div>
+
+          <div class="flex gap-3">
+            <button onclick="goTo('${i === 0 ? 'about' : 'q'+(i-1)}')" class="flex-1 py-4 rounded-2xl font-semibold text-sm border-2" style="color: var(--primary-action); border-color: var(--secondary-action); background: transparent;">
+              Back
+            </button>
+            <button id="next-q${i}" onclick="nextQuestion(${i})" class="flex-1 py-4 rounded-2xl text-white font-semibold text-sm shadow-lg" style="background: var(--primary-action); opacity: 0.4; pointer-events: none;">
+              ${i === questions.length - 1 ? 'See Result' : 'Next'}
+            </button>
+          </div>
+        </div>
+      `;
+      qContainer.appendChild(div);
+    });
+
+    function selectAnswer(qIdx, value, btn) {
+      answers[qIdx] = value;
+      const btns = document.querySelectorAll(`[data-q="${qIdx}"]`);
+      btns.forEach(b => {
+        b.classList.remove('selected');
+        b.style.background = 'var(--surface-color)';
+        b.style.color = 'var(--text-color)';
+      });
+      btn.classList.add('selected');
+      btn.style.background = 'var(--primary-action)';
+      btn.style.color = '#fff';
+      const nextBtn = document.getElementById(`next-q${qIdx}`);
+      nextBtn.style.opacity = '1';
+      nextBtn.style.pointerEvents = 'auto';
+    }
+
+    function nextQuestion(qIdx) {
+      if (answers[qIdx] === null) return;
+      if (qIdx === questions.length - 1) {
+        showResult();
+        goTo('result');
+      } else {
+        goTo('q' + (qIdx + 1));
+      }
+    }
+
+    function submitName() {
+      const input = document.getElementById('nameInput');
+      userName = input.value.trim() || "Friend";
+      goTo('about');
+    }
+
+    function goTo(screenId) {
+      const prev = document.getElementById('screen-' + currentScreen);
+      const next = document.getElementById('screen-' + screenId);
+      if (!prev || !next) return;
+      prev.classList.remove('active');
+      prev.classList.add('exit-left');
+      setTimeout(() => { prev.classList.remove('exit-left'); }, 500);
+      next.classList.add('active');
+      currentScreen = screenId;
+    }
+
+    function showResult() {
+      const total = answers.reduce((s, v) => s + (v || 0), 0);
+      const max = questions.length * 2;
+      const pct = total / max;
+      let level, color, explanation;
+      if (pct <= 0.33) {
+        level = "Low";
+        color = "#4A7CFF";
+        explanation = `Great news, ${userName}! Your burnout level appears low. Keep maintaining healthy habits and taking care of yourself.`;
+      } else if (pct <= 0.66) {
+        level = "Medium";
+        color = "#7BACFF";
+        explanation = `${userName}, you're showing some signs of burnout. Consider taking more breaks and managing your workload carefully.`;
+      } else {
+        level = "High";
+        color = "#E87D7D";
+        explanation = `${userName}, your responses suggest high burnout levels. Please prioritize self-care and consider talking to someone you trust.`;
+      }
+      const circle = document.getElementById('result-circle');
+      circle.style.background = `linear-gradient(135deg, ${color}, ${color}dd)`;
+      document.getElementById('result-name').textContent = userName;
+      document.getElementById('result-level').textContent = level;
+      document.getElementById('result-explanation').textContent = explanation;
+
+      // Build tips
+      const tipsList = document.getElementById('tips-list');
+      tipsList.innerHTML = '';
+      const allTips = [
+        { icon: "coffee", title: "Take Regular Breaks", desc: "Step away from work every 90 minutes to recharge your mind." },
+        { icon: "clock", title: "Manage Your Time", desc: "Prioritize tasks and set realistic deadlines for yourself." },
+        { icon: "message-circle", title: "Talk to Someone", desc: "Share your feelings with a friend, family member, or professional." },
+        { icon: "moon", title: "Get Enough Rest", desc: "Aim for 7-9 hours of quality sleep each night." }
+      ];
+      const tips = pct <= 0.33 ? allTips.slice(0, 2) : pct <= 0.66 ? allTips.slice(0, 3) : allTips;
+      tips.forEach((tip, idx) => {
+        const card = document.createElement('div');
+        card.className = `tip-card flex items-start gap-4 p-5 rounded-2xl fade-up delay-${idx + 1}`;
+        card.style.background = 'var(--surface-color)';
+        card.innerHTML = `
+          <div class="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style="background: var(--secondary-action); opacity: 0.25;">
+            <i data-lucide="${tip.icon}" style="color: var(--primary-action); width: 20px; height: 20px;"></i>
+          </div>
+          <div>
+            <h4 class="font-semibold text-sm mb-1" style="color: var(--text-color);">${tip.title}</h4>
+            <p class="text-xs leading-relaxed" style="color: var(--text-color); opacity: 0.55;">${tip.desc}</p>
+          </div>
+        `;
+        tipsList.appendChild(card);
+      });
+      lucide.createIcons();
+    }
+
+    function resetApp() {
+      answers = new Array(questions.length).fill(null);
+      userName = "";
+      document.getElementById('nameInput').value = "";
+      questions.forEach((_, i) => {
+        const btns = document.querySelectorAll(`[data-q="${i}"]`);
+        btns.forEach(b => {
+          b.classList.remove('selected');
+          b.style.background = 'var(--surface-color)';
+          b.style.color = 'var(--text-color)';
+        });
+        const nextBtn = document.getElementById(`next-q${i}`);
+        nextBtn.style.opacity = '0.4';
+        nextBtn.style.pointerEvents = 'none';
+      });
+      goTo('welcome');
+    }
+
+    // Element SDK
+    const defaultConfig = {
+      background_color: "#F0F4FA",
+      surface_color: "#FFFFFF",
+      text_color: "#1E293B",
+      primary_action: "#4A7CFF",
+      secondary_action: "#94B3FF",
+      font_family: "DM Sans",
+      font_size: 16,
+      welcome_title: "Burnout Self-Check",
+      welcome_subtitle: "Check your burnout level in a simple way",
+      about_title: "What is Burnout?",
+      about_description: "Burnout is a state of emotional and physical exhaustion caused by long-term stress.",
+      result_title: "Your Result",
+      tips_title: "Tips for You"
+    };
+
+    function applyConfig(config) {
+      const bg = config.background_color || defaultConfig.background_color;
+      const surface = config.surface_color || defaultConfig.surface_color;
+      const text = config.text_color || defaultConfig.text_color;
+      const primary = config.primary_action || defaultConfig.primary_action;
+      const secondary = config.secondary_action || defaultConfig.secondary_action;
+      const font = config.font_family || defaultConfig.font_family;
+      const fontSize = config.font_size || defaultConfig.font_size;
+
+      document.documentElement.style.setProperty('--bg-color', bg);
+      document.documentElement.style.setProperty('--surface-color', surface);
+      document.documentElement.style.setProperty('--text-color', text);
+      document.documentElement.style.setProperty('--primary-action', primary);
+      document.documentElement.style.setProperty('--secondary-action', secondary);
+
+      document.querySelectorAll('.screen').forEach(s => s.style.background = bg);
+      document.getElementById('app').style.background = bg;
+
+      document.querySelectorAll('.answer-btn:not(.selected)').forEach(b => {
+        b.style.background = surface;
+        b.style.color = text;
+      });
+
+      const fontStack = `${font}, 'DM Sans', sans-serif`;
+      document.body.style.fontFamily = fontStack;
+      document.body.style.fontSize = fontSize + 'px';
+
+      const wt = document.getElementById('el-welcome-title');
+      if (wt) wt.textContent = config.welcome_title || defaultConfig.welcome_title;
+      const ws = document.getElementById('el-welcome-subtitle');
+      if (ws) ws.textContent = config.welcome_subtitle || defaultConfig.welcome_subtitle;
+      const at = document.getElementById('el-about-title');
+      if (at) at.textContent = config.about_title || defaultConfig.about_title;
+      const ad = document.getElementById('el-about-desc');
+      if (ad) ad.textContent = config.about_description || defaultConfig.about_description;
+      const rt = document.getElementById('el-result-title');
+      if (rt) rt.textContent = config.result_title || defaultConfig.result_title;
+      const tt = document.getElementById('el-tips-title');
+      if (tt) tt.textContent = config.tips_title || defaultConfig.tips_title;
+    }
+
+    window.elementSdk.init({
+      defaultConfig,
+      onConfigChange: async (config) => {
+        applyConfig(config);
+      },
+      mapToCapabilities: (config) => ({
+        recolorables: [
+          { get: () => config.background_color || defaultConfig.background_color, set: (v) => { config.background_color = v; window.elementSdk.setConfig({ background_color: v }); } },
+          { get: () => config.surface_color || defaultConfig.surface_color, set: (v) => { config.surface_color = v; window.elementSdk.setConfig({ surface_color: v }); } },
+          { get: () => config.text_color || defaultConfig.text_color, set: (v) => { config.text_color = v; window.elementSdk.setConfig({ text_color: v }); } },
+          { get: () => config.primary_action || defaultConfig.primary_action, set: (v) => { config.primary_action = v; window.elementSdk.setConfig({ primary_action: v }); } },
+          { get: () => config.secondary_action || defaultConfig.secondary_action, set: (v) => { config.secondary_action = v; window.elementSdk.setConfig({ secondary_action: v }); } }
+        ],
+        borderables: [],
+        fontEditable: { get: () => config.font_family || defaultConfig.font_family, set: (v) => { config.font_family = v; window.elementSdk.setConfig({ font_family: v }); } },
+        fontSizeable: { get: () => config.font_size || defaultConfig.font_size, set: (v) => { config.font_size = v; window.elementSdk.setConfig({ font_size: v }); } }
+      }),
+      mapToEditPanelValues: (config) => new Map([
+        ["welcome_title", config.welcome_title || defaultConfig.welcome_title],
+        ["welcome_subtitle", config.welcome_subtitle || defaultConfig.welcome_subtitle],
+        ["about_title", config.about_title || defaultConfig.about_title],
+        ["about_description", config.about_description || defaultConfig.about_description],
+        ["result_title", config.result_title || defaultConfig.result_title],
+        ["tips_title", config.tips_title || defaultConfig.tips_title]
+      ])
+    });
+
+    lucide.createIcons();
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9e494aa2217c4b79',t:'MTc3NDg5NjUzOC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
